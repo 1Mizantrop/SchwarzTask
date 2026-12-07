@@ -1,0 +1,38 @@
+name: Windows preview build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      GO111MODULE: 'off'
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Extract reviewed source archive
+        shell: pwsh
+        run: |
+          if (!(Test-Path SchwarzTask_Source.zip)) { throw 'Upload SchwarzTask_Source.zip to the repository root first.' }
+          Expand-Archive -LiteralPath SchwarzTask_Source.zip -DestinationPath build-source
+      - name: Test version comparison and release parser
+        working-directory: build-source
+        run: go test update.go update_test.go
+      - name: Build Windows x64 preview
+        working-directory: build-source
+        shell: pwsh
+        run: |
+          $env:GOOS = 'windows'
+          $env:GOARCH = 'amd64'
+          New-Item -ItemType Directory -Force ../dist | Out-Null
+          go build -trimpath '-ldflags=-H=windowsgui -s -w' -o ../dist/SchwarzTask_Preview.exe .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash ../dist/SchwarzTask_Preview.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  SchwarzTask_Preview.exe" | Set-Content ../dist/SHA256.txt -Encoding ascii
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SchwarzTask-Windows-x64-unsigned-preview
+          path: dist/
+          if-no-files-found: error
