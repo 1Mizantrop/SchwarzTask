@@ -1,0 +1,16 @@
+# Build outputs
+/dist/
+/build/
+*.exe
+*.msi
+# Private signing material and secrets
+*.pfx
+*.p12
+*.key
+*.pem
+.env
+.env.*
+# Local user data
+/macros/
+/local-data/
+*.log
